@@ -155,7 +155,6 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
   #custView .card-csummary{grid-column:1;grid-row:2}
   #custView .card-clist{grid-column:2;grid-row:2}
   #custView .card-careas{grid-column:1/-1;grid-row:3}
-  #custView .card-cnames{grid-column:1/-1;grid-row:4}
 }
 </style>
 </head>
@@ -327,10 +326,6 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
       <div class="card card-careas">
         <h2>方面（地区）</h2>
         <div id="custAreas"></div>
-      </div>
-      <div class="card card-cnames">
-        <h2>よく呼ばれるお店・名前ランキング</h2>
-        <div id="custNames"></div>
       </div>
     </div>
 
@@ -1012,23 +1007,13 @@ function areaRankHTML(title, rank){
     '<div class="area-row"><span class="area-name">' + esc(e.name) + '</span><span class="area-bar"><i style="width:' + Math.round(e.count / max * 100) + '%"></i></span><span class="area-cnt">' + e.count + '回</span></div>'
   ).join("");
 }
-function renderCustNames(){
-  const el = $("custNames");
-  const rank = custData ? custData.nameRank : [];
-  if (!rank.length){ el.innerHTML = '<div style="color:var(--sub)">記録がありません</div>'; return; }
-  const max = rank[0].count;
-  el.innerHTML = rank.slice(0, 12).map(e =>
-    '<div class="area-row"><span class="area-name">' + esc(e.name) + '</span><span class="area-bar"><i style="width:' + Math.round(e.count / max * 100) + '%"></i></span><span class="name-cnt">' + e.count + '回' + (e.cars ? '・車' + e.cars + '台' : '') + '<br>' + yen(e.sales) + '</span></div>'
-  ).join("")
-  + '<div style="color:var(--sub);font-size:13px;margin-top:6px">客名欄の名前だけで集計しています。車の台数が多い名前は、お店からのお客様の可能性が高いです</div>';
-}
 function renderCustAreas(){
   $("custAreas").innerHTML = areaRankHTML("迎え場所（多い順）", custData.pickupRank) + areaRankHTML("送り先（多い順）", custData.destRank);
 }
 async function loadCust(){
   const y = parseInt($("custYearInput").value) || new Date().getFullYear();
   $("custSummary").innerHTML = '<div style="color:var(--sub)">読み込み中…</div>';
-  $("custList").innerHTML = ""; $("custAreas").innerHTML = ""; $("custNames").innerHTML = "";
+  $("custList").innerHTML = ""; $("custAreas").innerHTML = "";
   const trips = await fetchYearRows("trips", y);
   const agg = aggregateCustomers(trips);
   const totalSales = trips.reduce((s, x) => s + (Number(x.fare) || 0), 0);
@@ -1040,7 +1025,7 @@ async function loadCust(){
     + '<div class="k">総回数</div><div class="v">' + trips.length + '件</div>'
     + '<div class="k">総売上</div><div class="v sum-big">' + yen(totalSales) + '</div></div>'
     + '<div style="color:var(--sub);font-size:13px;margin-top:6px">車番＋名前の組み合わせで集計しています</div>';
-  renderCustList(); renderCustAreas(); renderCustNames();
+  renderCustList(); renderCustAreas();
 }
 
 /* ---------- 印刷 ---------- */
@@ -1192,7 +1177,6 @@ async function sendRoster(){
     topPickup: (topEntries(c.pickups, 1)[0] || {}).name || "",
     topDest: (topEntries(c.dests, 1)[0] || {}).name || ""
   }));
-  const shops = custData.nameRank.slice(0, 50).map(g => ({name: g.name, count: g.count, cars: g.cars, sales: g.sales}));
   const wdNames = ["日", "月", "火", "水", "木", "金", "土"];
   const wdMap = {}, hrMap = {};
   for (const x of custData.trips || []){
@@ -1210,7 +1194,7 @@ async function sendRoster(){
   if (!confirm(y + "年の名簿（お客様" + customers.length + "組）をスプレッドシートへ送信しますか？")) return;
   const btn = $("rosterSendBtn"); btn.disabled = true;
   try {
-    await fetch(WAGE_GAS_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({key: WAGE_GAS_KEY, type: "roster", year: y, customers, shops, weekday, hours})});
+    await fetch(WAGE_GAS_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({key: WAGE_GAS_KEY, type: "roster", year: y, customers, weekday, hours})});
     sndSave();
     alert("名簿をスプレッドシートへ送信しました。「お客様名簿」の「" + y + "年名簿」タブを確認してください。");
   } catch (e) { sndError(); alert("送信に失敗しました。ネット接続を確認してもう一度押してください。"); }
