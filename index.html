@@ -317,6 +317,8 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         <div class="seg" id="custSortSeg">
           <button type="button" data-sort="count" class="on">回数順</button><button type="button" data-sort="sales">金額順</button><button type="button" data-sort="recent">最近順</button>
         </div>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="rosterSendBtn" style="width:100%">名簿をスプレッドシートへ送信</button>
       </div>
       <div class="card card-clist">
         <h2>お客様一覧</h2>
@@ -1030,7 +1032,7 @@ async function loadCust(){
   const trips = await fetchYearRows("trips", y);
   const agg = aggregateCustomers(trips);
   const totalSales = trips.reduce((s, x) => s + (Number(x.fare) || 0), 0);
-  custData = {y, customers: agg.customers, pickupRank: agg.pickupRank, destRank: agg.destRank, nameRank: agg.nameRank, sorted: []};
+  custData = {y, trips, customers: agg.customers, pickupRank: agg.pickupRank, destRank: agg.destRank, nameRank: agg.nameRank, sorted: []};
   const repeat = agg.customers.filter(c => c.count >= 2).length;
   $("custSummary").innerHTML = '<div class="sum-grid">'
     + '<div class="k">お客様数</div><div class="v">' + agg.customers.length + '組</div>'
@@ -1181,6 +1183,39 @@ async function sendWage(){
   }
   btn.disabled = false;
 }
+async function sendRoster(){
+  if (!custData || !custData.customers.length){ alert("この年にはデータがありません"); return; }
+  const y = custData.y;
+  const customers = [...custData.customers].sort((a, b) => b.count - a.count || b.sales - a.sales).map(c => ({
+    name: c.name || "（名前なし）", car: c.car, count: c.count, sales: c.sales, first: c.first, last: c.last,
+    months: Object.keys(c.months).sort().map(mk => Number(mk.slice(5)) + "月 " + c.months[mk] + "回").join("、"),
+    topPickup: (topEntries(c.pickups, 1)[0] || {}).name || "",
+    topDest: (topEntries(c.dests, 1)[0] || {}).name || ""
+  }));
+  const shops = custData.nameRank.slice(0, 50).map(g => ({name: g.name, count: g.count, cars: g.cars, sales: g.sales}));
+  const wdNames = ["日", "月", "火", "水", "木", "金", "土"];
+  const wdMap = {}, hrMap = {};
+  for (const x of custData.trips || []){
+    const dt = new Date(String(x.date) + "T00:00:00");
+    if (!isNaN(dt)){ const w = wdNames[dt.getDay()]; if (!wdMap[w]) wdMap[w] = {count: 0, sales: 0}; wdMap[w].count++; wdMap[w].sales += Number(x.fare) || 0; }
+    const hh = parseInt(String(x.start_time || "").slice(0, 2), 10);
+    const hk = isNaN(hh) ? "時刻なし" : hh + "時台";
+    if (!hrMap[hk]) hrMap[hk] = {count: 0, sales: 0};
+    hrMap[hk].count++; hrMap[hk].sales += Number(x.fare) || 0;
+  }
+  const weekday = ["月", "火", "水", "木", "金", "土", "日"].filter(w => wdMap[w]).map(w => ({label: w + "曜", count: wdMap[w].count, sales: wdMap[w].sales}));
+  const hourOrder = ["20時台", "21時台", "22時台", "23時台", "0時台", "1時台", "2時台", "3時台"];
+  const hourKeys = [...hourOrder.filter(k => hrMap[k]), ...Object.keys(hrMap).filter(k => !hourOrder.includes(k) && k !== "時刻なし"), ...(hrMap["時刻なし"] ? ["時刻なし"] : [])];
+  const hours = hourKeys.map(k => ({label: k, count: hrMap[k].count, sales: hrMap[k].sales}));
+  if (!confirm(y + "年の名簿（お客様" + customers.length + "組）をスプレッドシートへ送信しますか？")) return;
+  const btn = $("rosterSendBtn"); btn.disabled = true;
+  try {
+    await fetch(WAGE_GAS_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({key: WAGE_GAS_KEY, type: "roster", year: y, customers, shops, weekday, hours})});
+    sndSave();
+    alert("名簿をスプレッドシートへ送信しました。「お客様名簿」の「" + y + "年名簿」タブを確認してください。");
+  } catch (e) { sndError(); alert("送信に失敗しました。ネット接続を確認してもう一度押してください。"); }
+  btn.disabled = false;
+}
 /* ---------- 料金表 ---------- */
 function fareTableHTML(fn, maxBand, label){
   let h = '<table><tr><th>区間</th><th class="num">料金</th></tr>';
@@ -1219,6 +1254,7 @@ $("toCustBtn").addEventListener("click", () => { $("monthView").classList.add("h
 $("backFromCust").addEventListener("click", () => { $("custView").classList.add("hidden"); $("monthView").classList.remove("hidden"); });
 $("custYearInput").addEventListener("change", loadCust);
 $("custSortSeg").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { custSort = b.dataset.sort; $("custSortSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (custData) renderCustList(); }));
+$("rosterSendBtn").addEventListener("click", sendRoster);
 $("custList").addEventListener("click", e => {
   const head = e.target.closest("[data-ci]"); if (!head || !custData) return;
   const det = head.parentElement.querySelector(".cust-det");
