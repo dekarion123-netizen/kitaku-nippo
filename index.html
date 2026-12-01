@@ -134,6 +134,10 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
   #monthView .navrow{grid-column:1/-1}
   #monthView .card-msummary{grid-column:1;grid-row:2}
   #monthView .card-mdays{grid-column:2;grid-row:2}
+  #yearView{display:grid;grid-template-columns:minmax(380px,5fr) 7fr;gap:0 18px;align-items:start}
+  #yearView .navrow{grid-column:1/-1}
+  #yearView .card-ysummary{grid-column:1;grid-row:2}
+  #yearView .card-ymonths{grid-column:2;grid-row:2}
 }
 </style>
 </head>
@@ -252,10 +256,31 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         <button class="btn btn-sub" id="excelMonthBtn" style="width:100%">Excelで保存（この月）</button>
         <div style="height:8px"></div>
         <button class="btn btn-sub" id="wageSendBtn" style="width:100%">賃金表へ送信（Googleシート）</button>
+        <div style="height:8px"></div>
+        <button class="btn btn-sub" id="toYearBtn" style="width:100%">年間まとめを見る</button>
       </div>
       <div class="card card-mdays">
         <h2>日別</h2>
         <div id="monthDays"></div>
+      </div>
+    </div>
+
+    <!-- 年次ビュー -->
+    <div id="yearView" class="hidden">
+      <div class="navrow">
+        <button id="backToMonth">← 月次に戻る</button>
+        <input type="number" id="yearInput" min="2020" max="2100" style="width:110px">
+        <span>年</span>
+      </div>
+      <div class="card card-ysummary">
+        <h2>年間のまとめ</h2>
+        <div id="yearSummary"></div>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="printYearBtn" style="width:100%">印刷 / PDF（年間集計）</button>
+      </div>
+      <div class="card card-ymonths">
+        <h2>月別</h2>
+        <div id="yearMonths"></div>
       </div>
     </div>
   </main>
@@ -800,6 +825,71 @@ async function loadMonth(){
     $("monthView").classList.add("hidden"); $("dayView").classList.remove("hidden"); loadDay();
   }));
 }
+/* ---------- 年次 ---------- */
+let yearData = null;
+async function fetchYearRows(table, y){
+  const first = y + "-01-01", next = (y + 1) + "-01-01";
+  let rows = [], from = 0;
+  for (;;){
+    const r = await sb.from(table).select("*").gte("date", first).lt("date", next).order("date", {ascending:true}).range(from, from + 999);
+    const data = r.data || [];
+    rows = rows.concat(data);
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return rows;
+}
+async function loadYear(){
+  const y = parseInt($("yearInput").value) || new Date().getFullYear();
+  $("yearSummary").innerHTML = '<div style="color:var(--sub)">読み込み中…</div>';
+  $("yearMonths").innerHTML = "";
+  const [trips, expenses, notes] = await Promise.all([fetchYearRows("trips", y), fetchYearRows("expenses", y), fetchYearRows("day_notes", y)]);
+  const months = [];
+  let cancelsTotal = 0; const allDates = new Set();
+  for (let m = 1; m <= 12; m++){
+    const inM = x => Number(String(x.date).slice(5, 7)) === m;
+    const mt = trips.filter(inM), me = expenses.filter(inM), mn = notes.filter(inM);
+    const cancels = mn.reduce((s2, n) => s2 + (n.cancels || 0), 0);
+    cancelsTotal += cancels;
+    const ds = new Set(); mt.forEach(x => ds.add(x.date)); me.forEach(x => ds.add(x.date)); mn.forEach(x => ds.add(x.date));
+    ds.forEach(d => allDates.add(d));
+    months.push({m, totals: totals(mt, me), cancels, days: ds.size});
+  }
+  yearData = {y, months, totals: totals(trips, expenses), cancelsTotal, days: allDates.size};
+  const t = yearData.totals;
+  $("yearSummary").innerHTML = '<div class="sum-grid">'
+    + '<div class="k">売上合計</div><div class="v sum-big">'+yen(t.sales)+'</div>'
+    + '<div class="k">件数</div><div class="v">'+t.count+'件</div>'
+    + '<div class="k">キャンセル</div><div class="v">'+cancelsTotal+'件</div>'
+    + '<div class="k">稼働日数</div><div class="v">'+yearData.days+'日</div>'
+    + '<div class="k">走行距離</div><div class="v">'+t.dist.toFixed(1)+'km</div>'
+    + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
+    + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
+    + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
+    + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+    + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+    + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+    + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
+  $("yearMonths").innerHTML = '<table><tr><th>月</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
+    + months.map(mo => '<tr><td><a href="#" data-mjump="'+y+'-'+String(mo.m).padStart(2,"0")+'">'+mo.m+'月</a></td><td class="num">'+mo.totals.count+'件</td><td class="num">'+mo.cancels+'件</td><td class="num">'+yen(mo.totals.sales)+'</td><td class="num">'+yen(mo.totals.exp)+'</td><td class="num">'+yen(mo.totals.balance)+'</td></tr>').join("")
+    + '<tr><td><b>合計</b></td><td class="num"><b>'+t.count+'件</b></td><td class="num"><b>'+cancelsTotal+'件</b></td><td class="num"><b>'+yen(t.sales)+'</b></td><td class="num"><b>'+yen(t.exp)+'</b></td><td class="num"><b>'+yen(t.balance)+'</b></td></tr></table>'
+    + '<div style="color:var(--sub);font-size:13px;margin-top:6px">月を押すと、その月の集計に移動します</div>';
+  $("yearMonths").querySelectorAll("[data-mjump]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    $("monthInput").value = a.dataset.mjump;
+    $("yearView").classList.add("hidden"); $("monthView").classList.remove("hidden"); loadMonth();
+  }));
+}
+function yearHeadHTML(){
+  const t = yearData.totals;
+  return '<h1>運転代行 年間日報　'+yearData.y+'年</h1>'
+  + '<p class="sumline">売上合計 '+yen(t.sales)+' ／ 件数 '+t.count+'件 ／ 稼働 '+yearData.days+'日 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ キャンセル '+yearData.cancelsTotal+'件</p>'
+  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+'</p>'
+  + '<p class="sumline">経費 '+yen(t.exp)+' ／ 差引 '+yen(t.balance)+'</p>'
+  + '<h2>月別</h2><table><tr><th>月</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
+  + yearData.months.map(mo => '<tr><td>'+mo.m+'月</td><td class="num">'+mo.totals.count+'件</td><td class="num">'+mo.cancels+'件</td><td class="num">'+yen(mo.totals.sales)+'</td><td class="num">'+yen(mo.totals.exp)+'</td><td class="num">'+yen(mo.totals.balance)+'</td></tr>').join("")
+  + '<tr><td><b>合計</b></td><td class="num"><b>'+t.count+'件</b></td><td class="num"><b>'+yearData.cancelsTotal+'件</b></td><td class="num"><b>'+yen(t.sales)+'</b></td><td class="num"><b>'+yen(t.exp)+'</b></td><td class="num"><b>'+yen(t.balance)+'</b></td></tr></table>';
+}
 /* ---------- 印刷 ---------- */
 function tripTableHTML(trips){
   const tw = t => { let w = 0; for (const ch of (t || "")) w += /[ -~]/.test(ch) ? 0.55 : 1; return w; };
@@ -971,6 +1061,10 @@ $("dateInput").addEventListener("change", () => { if ($("dateInput").value){ cur
 $("toMonthBtn").addEventListener("click", () => { $("dayView").classList.add("hidden"); $("monthView").classList.remove("hidden"); $("monthInput").value = currentDate.slice(0,7); loadMonth(); });
 $("backToDay").addEventListener("click", () => { $("monthView").classList.add("hidden"); $("dayView").classList.remove("hidden"); });
 $("monthInput").addEventListener("change", loadMonth);
+$("toYearBtn").addEventListener("click", () => { $("monthView").classList.add("hidden"); $("yearView").classList.remove("hidden"); $("yearInput").value = ($("monthInput").value || currentDate).slice(0, 4); loadYear(); });
+$("backToMonth").addEventListener("click", () => { $("yearView").classList.add("hidden"); $("monthView").classList.remove("hidden"); });
+$("yearInput").addEventListener("change", loadYear);
+$("printYearBtn").addEventListener("click", () => { if (yearData) doPrint(yearHeadHTML()); });
 $("printDayBtn").addEventListener("click", printDay);
 $("excelDayBtn").addEventListener("click", excelDay);
 $("printMonthBtn").addEventListener("click", printMonth);
