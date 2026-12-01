@@ -131,6 +131,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
 .area-bar{flex:1;background:var(--chip);border-radius:5px;height:16px;overflow:hidden}
 .area-bar i{display:block;height:100%;background:var(--navy)}
 .area-cnt{flex:0 0 62px;text-align:right;font-weight:700}
+.name-cnt{flex:0 0 150px;text-align:right;font-weight:700;line-height:1.5}
 @media (min-width:1000px){
   #dayView{display:grid;grid-template-columns:minmax(480px,7fr) minmax(0,5fr);gap:0 18px;align-items:start}
   #dayView>*{min-width:0}
@@ -154,6 +155,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
   #custView .card-csummary{grid-column:1;grid-row:2}
   #custView .card-clist{grid-column:2;grid-row:2}
   #custView .card-careas{grid-column:1/-1;grid-row:3}
+  #custView .card-cnames{grid-column:1/-1;grid-row:4}
 }
 </style>
 </head>
@@ -323,6 +325,10 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
       <div class="card card-careas">
         <h2>方面（地区）</h2>
         <div id="custAreas"></div>
+      </div>
+      <div class="card card-cnames">
+        <h2>よく呼ばれるお店・名前ランキング</h2>
+        <div id="custNames"></div>
       </div>
     </div>
 
@@ -937,7 +943,7 @@ function yearHeadHTML(){
 let custData = null;
 let custSort = "count";
 function aggregateCustomers(trips){
-  const map = new Map(), pk = new Map(), dk = new Map();
+  const map = new Map(), pk = new Map(), dk = new Map(), nm = new Map();
   for (const x of trips){
     const name = String(x.customer_name || "").trim(), car = String(x.car_number || "").trim();
     const k = car + "|" + name;
@@ -948,6 +954,12 @@ function aggregateCustomers(trips){
     if (x.date > c.last) c.last = x.date;
     const mk = String(x.date).slice(0, 7);
     c.months[mk] = (c.months[mk] || 0) + 1;
+    if (name){
+      let g = nm.get(name);
+      if (!g){ g = {name, count: 0, sales: 0, cars: new Set()}; nm.set(name, g); }
+      g.count++; g.sales += Number(x.fare) || 0;
+      if (car) g.cars.add(car);
+    }
     const p = String(x.pickup || "").trim(), d = String(x.destination || "").trim();
     if (p){ c.pickups[p] = (c.pickups[p] || 0) + 1; pk.set(p, (pk.get(p) || 0) + 1); }
     if (d){ c.dests[d] = (c.dests[d] || 0) + 1; dk.set(d, (dk.get(d) || 0) + 1); }
@@ -955,8 +967,9 @@ function aggregateCustomers(trips){
   }
   const customers = [...map.values()];
   customers.forEach(c => c.recent.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  const rank = m => [...m.entries()].map(([nm, count]) => ({name: nm, count})).sort((a, b) => b.count - a.count);
-  return {customers, pickupRank: rank(pk), destRank: rank(dk)};
+  const rank = m => [...m.entries()].map(([nm2, count]) => ({name: nm2, count})).sort((a, b) => b.count - a.count);
+  const nameRank = [...nm.values()].map(g => ({name: g.name, count: g.count, sales: g.sales, cars: g.cars.size})).sort((a, b) => b.count - a.count || b.sales - a.sales);
+  return {customers, pickupRank: rank(pk), destRank: rank(dk), nameRank};
 }
 function topEntries(obj, n){
   return Object.entries(obj).map(([nm, count]) => ({name: nm, count})).sort((a, b) => b.count - a.count).slice(0, n);
@@ -997,17 +1010,27 @@ function areaRankHTML(title, rank){
     '<div class="area-row"><span class="area-name">' + esc(e.name) + '</span><span class="area-bar"><i style="width:' + Math.round(e.count / max * 100) + '%"></i></span><span class="area-cnt">' + e.count + '回</span></div>'
   ).join("");
 }
+function renderCustNames(){
+  const el = $("custNames");
+  const rank = custData ? custData.nameRank : [];
+  if (!rank.length){ el.innerHTML = '<div style="color:var(--sub)">記録がありません</div>'; return; }
+  const max = rank[0].count;
+  el.innerHTML = rank.slice(0, 12).map(e =>
+    '<div class="area-row"><span class="area-name">' + esc(e.name) + '</span><span class="area-bar"><i style="width:' + Math.round(e.count / max * 100) + '%"></i></span><span class="name-cnt">' + e.count + '回' + (e.cars ? '・車' + e.cars + '台' : '') + '<br>' + yen(e.sales) + '</span></div>'
+  ).join("")
+  + '<div style="color:var(--sub);font-size:13px;margin-top:6px">客名欄の名前だけで集計しています。車の台数が多い名前は、お店からのお客様の可能性が高いです</div>';
+}
 function renderCustAreas(){
   $("custAreas").innerHTML = areaRankHTML("迎え場所（多い順）", custData.pickupRank) + areaRankHTML("送り先（多い順）", custData.destRank);
 }
 async function loadCust(){
   const y = parseInt($("custYearInput").value) || new Date().getFullYear();
   $("custSummary").innerHTML = '<div style="color:var(--sub)">読み込み中…</div>';
-  $("custList").innerHTML = ""; $("custAreas").innerHTML = "";
+  $("custList").innerHTML = ""; $("custAreas").innerHTML = ""; $("custNames").innerHTML = "";
   const trips = await fetchYearRows("trips", y);
   const agg = aggregateCustomers(trips);
   const totalSales = trips.reduce((s, x) => s + (Number(x.fare) || 0), 0);
-  custData = {y, customers: agg.customers, pickupRank: agg.pickupRank, destRank: agg.destRank, sorted: []};
+  custData = {y, customers: agg.customers, pickupRank: agg.pickupRank, destRank: agg.destRank, nameRank: agg.nameRank, sorted: []};
   const repeat = agg.customers.filter(c => c.count >= 2).length;
   $("custSummary").innerHTML = '<div class="sum-grid">'
     + '<div class="k">お客様数</div><div class="v">' + agg.customers.length + '組</div>'
@@ -1015,7 +1038,7 @@ async function loadCust(){
     + '<div class="k">総回数</div><div class="v">' + trips.length + '件</div>'
     + '<div class="k">総売上</div><div class="v sum-big">' + yen(totalSales) + '</div></div>'
     + '<div style="color:var(--sub);font-size:13px;margin-top:6px">車番＋名前の組み合わせで集計しています</div>';
-  renderCustList(); renderCustAreas();
+  renderCustList(); renderCustAreas(); renderCustNames();
 }
 
 /* ---------- 印刷 ---------- */
