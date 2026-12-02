@@ -214,7 +214,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         </div>
         <div class="seg" id="formModeSeg">
           <button data-mode="single" class="on">1件入力</button>
-          <button data-mode="batch">まとめ入力（最大20件）</button>
+          <button data-mode="batch">まとめ入力（最大5件）</button>
         </div>
         <div id="singleFormWrap"></div>
         <div id="batchFormWrap" class="hidden"></div>
@@ -785,7 +785,7 @@ function buildSingleForm(){
 }
 function buildBatchForm(){
   let h = "";
-  for (let i=1;i<=20;i++) h += '<div class="batchrow"><div class="rh">'+i+'件目</div>'+tripFormHTML({})+'</div>';
+  for (let i=1;i<=5;i++) h += '<div class="batchrow"><div class="rh">'+i+'件目</div>'+tripFormHTML({})+'</div>';
   $("batchFormWrap").innerHTML = h + '<button class="btn btn-main" id="batchSave">まとめて保存する</button>';
   $("batchFormWrap").querySelectorAll(".tripform").forEach(wireForm);
   $("batchSave").addEventListener("click", saveBatch);
