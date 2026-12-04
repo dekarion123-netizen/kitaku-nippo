@@ -945,23 +945,37 @@ function yearHeadHTML(){
 /* ---------- お客様名簿 ---------- */
 let custData = null;
 let custSort = "count";
+function normCustName(s){
+  s = String(s || "").normalize("NFKC").replace(/\s+/g, "");
+  return s.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+function normCustCar(s){
+  s = String(s || "").normalize("NFKC");
+  const kana = (s.match(/[ぁ-んァ-ヶ]/g) || []).join("").replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+  return kana + s.replace(/[^0-9]/g, "");
+}
+function bestForm(o){ return Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]; }
 function aggregateCustomers(trips){
   const map = new Map(), pk = new Map(), dk = new Map(), nm = new Map();
   for (const x of trips){
     const name = String(x.customer_name || "").trim(), car = String(x.car_number || "").trim();
-    const k = car + "|" + name;
+    const k = normCustCar(car) + "|" + normCustName(name);
     let c = map.get(k);
-    if (!c){ c = {name, car, count: 0, sales: 0, first: x.date, last: x.date, months: {}, pickups: {}, dests: {}, recent: []}; map.set(k, c); }
+    if (!c){ c = {name, car, count: 0, sales: 0, first: x.date, last: x.date, months: {}, pickups: {}, dests: {}, recent: [], nameForms: {}, carForms: {}}; map.set(k, c); }
+    c.nameForms[name] = (c.nameForms[name] || 0) + 1;
+    c.carForms[car] = (c.carForms[car] || 0) + 1;
     c.count++; c.sales += Number(x.fare) || 0;
     if (x.date < c.first) c.first = x.date;
     if (x.date > c.last) c.last = x.date;
     const mk = String(x.date).slice(0, 7);
     c.months[mk] = (c.months[mk] || 0) + 1;
     if (name){
-      let g = nm.get(name);
-      if (!g){ g = {name, count: 0, sales: 0, cars: new Set()}; nm.set(name, g); }
+      const nk = normCustName(name);
+      let g = nm.get(nk);
+      if (!g){ g = {name, count: 0, sales: 0, cars: new Set(), nameForms: {}}; nm.set(nk, g); }
       g.count++; g.sales += Number(x.fare) || 0;
-      if (car) g.cars.add(car);
+      g.nameForms[name] = (g.nameForms[name] || 0) + 1;
+      if (car) g.cars.add(normCustCar(car));
     }
     const p = String(x.pickup || "").trim(), d = String(x.destination || "").trim();
     if (p){ c.pickups[p] = (c.pickups[p] || 0) + 1; pk.set(p, (pk.get(p) || 0) + 1); }
@@ -969,9 +983,9 @@ function aggregateCustomers(trips){
     c.recent.push(x);
   }
   const customers = [...map.values()];
-  customers.forEach(c => c.recent.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  customers.forEach(c => { c.recent.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0); c.name = bestForm(c.nameForms); c.car = bestForm(c.carForms); });
   const rank = m => [...m.entries()].map(([nm2, count]) => ({name: nm2, count})).sort((a, b) => b.count - a.count);
-  const nameRank = [...nm.values()].map(g => ({name: g.name, count: g.count, sales: g.sales, cars: g.cars.size})).sort((a, b) => b.count - a.count || b.sales - a.sales);
+  const nameRank = [...nm.values()].map(g => ({name: bestForm(g.nameForms), count: g.count, sales: g.sales, cars: g.cars.size})).sort((a, b) => b.count - a.count || b.sales - a.sales);
   return {customers, pickupRank: rank(pk), destRank: rank(dk), nameRank};
 }
 function topEntries(obj, n){
