@@ -1002,7 +1002,14 @@ function custDetailHTML(c){
     + '<div class="k">迎え場所</div><div class="v">' + (tp || "—") + '</div>'
     + '<div class="k">送り先</div><div class="v">' + (td || "—") + '</div></div>'
     + '<div style="margin-top:8px;font-weight:700">最近の利用</div>'
-    + c.recent.slice(0, 8).map(x => '<div class="cust-trip">' + fmtDate(x.date) + '　' + esc(x.pickup || "") + ' → ' + esc(x.destination || "") + '　' + yen(Number(x.fare) || 0) + '</div>').join("");
+    + c.recent.slice(0, 8).map(x => '<div class="cust-trip">' + fmtDate(x.date) + '　' + esc(x.pickup || "") + ' → ' + esc(x.destination || "") + '　' + yen(Number(x.fare) || 0) + '</div>').join("")
+    + '<div style="margin-top:10px"><button type="button" class="btn btn-sub" data-act="cedit" style="width:100%">名前・車番を修正</button></div>'
+    + '<div data-role="cedit-form" class="hidden">'
+    + '<label>お客様名</label><input data-f="cname" value="' + esc(c.name) + '">'
+    + '<label>車のナンバー</label><div class="carnum-row"><input data-f="ckana" class="car-kana" maxlength="1" value="' + esc(splitCarNumber(c.car).kana) + '" placeholder="さ"><input data-f="cnum" inputmode="numeric" value="' + esc(splitCarNumber(c.car).num) + '" placeholder="例：7272"></div>'
+    + '<div style="color:var(--sub);font-size:13px;margin-top:6px">このお客様の利用記録 全' + c.count + '件 の名前・車番が、まとめて変わります</div>'
+    + '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="csave" style="flex:1">保存する</button><button type="button" class="btn btn-sub" data-act="ccancel" style="flex:1">やめる</button></div>'
+    + '</div>';
 }
 function renderCustList(){
   const el = $("custList");
@@ -1266,6 +1273,34 @@ $("custList").addEventListener("click", e => {
     if (!det.dataset.built){ det.innerHTML = custDetailHTML(custData.sorted[Number(head.dataset.ci)]); det.dataset.built = "1"; }
     det.classList.remove("hidden");
   } else det.classList.add("hidden");
+});
+$("custList").addEventListener("click", async e => {
+  const actBtn = e.target.closest("[data-act]"); if (!actBtn || !custData) return;
+  const det = actBtn.closest(".cust-det"); if (!det) return;
+  const form = det.querySelector("[data-role='cedit-form']");
+  const editBtn = det.querySelector("[data-act='cedit']");
+  const act = actBtn.dataset.act;
+  if (act === "cedit"){ form.classList.remove("hidden"); editBtn.classList.add("hidden"); return; }
+  if (act === "ccancel"){ form.classList.add("hidden"); editBtn.classList.remove("hidden"); return; }
+  if (act !== "csave") return;
+  const item = det.closest(".cust-item");
+  const c = custData.sorted[Number(item.querySelector("[data-ci]").dataset.ci)];
+  const name = det.querySelector("[data-f='cname']").value.trim();
+  const kana = det.querySelector("[data-f='ckana']").value.trim();
+  const digits = det.querySelector("[data-f='cnum']").value.replace(/[^0-9]/g, "").slice(0, 4);
+  const num = digits.length === 4 ? digits.slice(0, 2) + "-" + digits.slice(2) : digits.length === 3 ? digits.slice(0, 1) + "-" + digits.slice(1) : digits;
+  const car = kana ? (num ? kana + " " + num : kana) : num;
+  if (name === c.name && car === c.car){ form.classList.add("hidden"); editBtn.classList.remove("hidden"); return; }
+  if (!confirm("「" + (c.name || "（名前なし）") + "」の利用記録 全" + c.count + "件 の名前・車番を変更しますか？\n名前：" + (name || "（名前なし）") + "／車番：" + (car || "なし"))) return;
+  actBtn.disabled = true;
+  const ids = c.recent.map(x => x.id).filter(id => id != null);
+  for (let i = 0; i < ids.length; i += 100){
+    const {error} = await sb.from("trips").update({customer_name: name, car_number: car}).in("id", ids.slice(i, i + 100));
+    if (error){ sndError(); alert("保存できませんでした。通信状態を確認して、もう一度お試しください。"); actBtn.disabled = false; return; }
+  }
+  sndSave();
+  await loadCust();
+  alert("変更しました。スプレッドシートの名簿にも反映するには、名簿をもう一度送信してください。");
 });
 $("printYearBtn").addEventListener("click", () => { if (yearData) doPrint(yearHeadHTML()); });
 $("printDayBtn").addEventListener("click", printDay);
