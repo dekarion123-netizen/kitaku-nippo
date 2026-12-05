@@ -952,7 +952,10 @@ function normCustName(s){
 function normCustCar(s){
   s = String(s || "").normalize("NFKC");
   const kana = (s.match(/[ぁ-んァ-ヶ]/g) || []).join("").replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-  return kana + s.replace(/[^0-9]/g, "");
+  let digits = s.replace(/[^0-9]/g, "");
+  if (digits.length > 4) digits = digits.slice(-4);
+  digits = digits.replace(/^0+(?=\d)/, "");
+  return kana + digits;
 }
 function bestForm(o){ return Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]; }
 function aggregateCustomers(trips){
