@@ -487,12 +487,11 @@ function combineCarNumber(kana, num){
 function fmtCarNumber(v, final){
   v = String(v || "");
   if (!final && /[a-zA-Z]/.test(v)) return v;
-  const kana = (v.match(/^[ぁ-ん]/) || [""])[0];
   const d = v.replace(/[^0-9]/g, "").slice(0, 4);
   let num = d;
   if (d.length === 4) num = d.slice(0, 2) + "-" + d.slice(2);
   else if (d.length === 3) num = final ? (d.slice(0, 1) + "-" + d.slice(1)) : (d.slice(0, 2) + "-" + d.slice(2));
-  return kana ? (num ? kana + " " + num : kana) : num;
+  return num;
 }
 function wireForm(root){
   root.querySelectorAll("[data-seg]").forEach(seg => {
@@ -503,7 +502,7 @@ function wireForm(root){
     }));
   });
   root.querySelectorAll("[data-f]").forEach(el => {
-    el.addEventListener("input", () => {
+    el.addEventListener("input", (e) => {
       if (el.dataset.f === "fare") root.dataset.fareOverride = "1";
       if (el.dataset.f === "car_number"){ const fv = fmtCarNumber(el.value, false); if (fv !== el.value) el.value = fv; }
       if (el.dataset.f === "distance_km"){
@@ -512,7 +511,7 @@ function wireForm(root){
         if (di >= 0) dv = dv.slice(0, di + 1) + dv.slice(di + 1).replace(/\./g, "");
         if (dv !== el.value) el.value = dv;
       }
-      if (el.dataset.f === "car_kana" && !/[a-zA-Z]/.test(el.value)){
+      if (el.dataset.f === "car_kana" && !e.isComposing && !/[a-zA-Z]/.test(el.value)){
         const kv = el.value.replace(/[^ぁ-ん]/g, "").slice(0, 1);
         if (kv !== el.value) el.value = kv;
         if (kv.length === 1){ const numEl = root.querySelector('[data-f="car_number"]'); if (numEl) numEl.focus(); }
@@ -520,6 +519,11 @@ function wireForm(root){
       refreshForm(root);
     });
     if (el.dataset.f === "car_number") el.addEventListener("change", () => { el.value = fmtCarNumber(el.value, true); });
+    if (el.dataset.f === "car_kana") el.addEventListener("compositionend", () => {
+      const kv = el.value.replace(/[^ぁ-ん]/g, "").slice(0, 1);
+      if (kv !== el.value) el.value = kv;
+      if (kv.length === 1){ const numEl = root.querySelector('[data-f="car_number"]'); if (numEl) numEl.focus(); }
+    });
   });
   const rf = root.querySelector("[data-resetfare]");
   if (rf) rf.addEventListener("click", e => { e.preventDefault(); delete root.dataset.fareOverride; refreshForm(root); });
