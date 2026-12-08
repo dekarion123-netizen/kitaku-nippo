@@ -559,9 +559,12 @@ let AC = null;
 function primeAudio(){
   try {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === "suspended") AC.resume();
+    if (AC.state !== "running") AC.resume();
   } catch(e){}
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) primeAudio(); });
+window.addEventListener("focus", primeAudio);
+document.addEventListener("pointerdown", primeAudio, true);
 function tone(freq, at, dur){
   if (!AC) return;
   try {
