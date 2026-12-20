@@ -195,7 +195,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
             <input id="odoEnd" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12456.7">
           </div>
         </div>
-        <div id="odoDiff" style="color:var(--sub);font-size:14px;margin:4px 0 8px"></div>
+        <div id="odoDiff" style="font-size:18px;font-weight:bold;margin:6px 0 10px"></div>
         <button class="btn btn-sub" id="odoSaveBtn" style="width:100%">トリップメーターを保存</button>
         <div class="msg" id="odoMsg"></div>
       </div>
@@ -707,14 +707,13 @@ function totals(trips, expenses){
   t.balance = t.sales - t.exp;
   return t;
 }
-function summaryHTML(t, cancels, odoStart, odoEnd){
+function summaryHTML(t, cancels){
   return '<div class="sum-grid">'
   + '<div class="k">売上合計</div><div class="v sum-big">'+yen(t.sales)+'</div>'
   + '<div class="k">総売上（半額分込み）</div><div class="v">'+yen(t.sales + t.halfSum)+'</div>'
   + '<div class="k">件数</div><div class="v">'+t.count+'件</div>'
   + '<div class="k">キャンセル</div><div class="v">'+(cancels||0)+'件</div>'
   + '<div class="k">走行距離</div><div class="v">'+t.dist.toFixed(1)+'km</div>'
-  + '<div class="k">トリップメーター走行距離</div><div class="v">'+((odoStart != null && odoEnd != null) ? (odoEnd - odoStart).toFixed(1)+'km' : '―')+'</div>'
   + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
   + '<div class="k">釣銭</div><div class="v">'+yen(15500)+'</div>'
   + '<div class="k">現金合計（釣銭込み）</div><div class="v sum-big">'+yen(t.cash + 15500)+'</div>'
@@ -751,7 +750,7 @@ async function loadDay(){
   dayTrips = tr.data || []; dayExpenses = ex.data || [];
   dayTrips.sort(byBizOrder);
   dayCancels = (nt.data && nt.data.cancels != null) ? nt.data.cancels : 0;
-  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels, nt.data ? nt.data.odo_start : null, nt.data ? nt.data.odo_end : null);
+  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
   renderTrips(); renderExpenses();
   $("dayMemo").value = nt.data ? nt.data.memo : "";
   $("cancelCount").value = dayCancels;
@@ -761,7 +760,7 @@ async function loadDay(){
 }
 function renderOdoDiff(){
   const a = parseFloat($("odoStart").value), b = parseFloat($("odoEnd").value);
-  $("odoDiff").textContent = (!isNaN(a) && !isNaN(b)) ? "走行距離（メーター差）: " + (b - a).toFixed(1) + "km" : "";
+  $("odoDiff").textContent = (!isNaN(a) && !isNaN(b)) ? "1日の走行距離: " + (b - a).toFixed(1) + "km" : "1日の走行距離: ―";
 }
 function tripCardHTML(x){
   const badges = (x.fare_type==="island" ? '<span class="badge island">島割</span>' : "")
@@ -1376,7 +1375,7 @@ async function saveDayNote(msg){
   if (error){ const r2 = await sb.from("day_notes").upsert(base, {onConflict: "date"}); error = r2.error; }
   if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; sndError(); return; }
   sndSave();
-  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels, isNaN(odoS) ? null : odoS, isNaN(odoE) ? null : odoE);
+  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
   showOkMsg(msg, "保存しました");
 }
 $("memoSaveBtn").addEventListener("click", () => saveDayNote($("memoMsg")));
