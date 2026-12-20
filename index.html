@@ -183,6 +183,22 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
   <main>
     <!-- 日次ビュー -->
     <div id="dayView">
+      <div class="card card-odo">
+        <h2>トリップメーター</h2>
+        <div class="row">
+          <div style="flex:1">
+            <label>スタート</label>
+            <input id="odoStart" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12345.6">
+          </div>
+          <div style="flex:1">
+            <label>最後</label>
+            <input id="odoEnd" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12456.7">
+          </div>
+        </div>
+        <div id="odoDiff" style="color:var(--sub);font-size:14px;margin:4px 0 8px"></div>
+        <button class="btn btn-sub" id="odoSaveBtn" style="width:100%">トリップメーターを保存</button>
+        <div class="msg" id="odoMsg"></div>
+      </div>
       <div class="navrow">
         <button id="prevDay">◀</button>
         <input type="date" id="dateInput">
@@ -237,11 +253,6 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
       </div>
       <div class="card card-memo">
         <h2>その日のメモ</h2>
-        <label>トリップメーター（スタート）</label>
-        <input id="odoStart" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12345.6">
-        <label>トリップメーター（最後）</label>
-        <input id="odoEnd" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12456.7">
-        <div id="odoDiff" style="color:var(--sub);font-size:14px;margin:4px 0 8px"></div>
         <label>キャンセル件数</label>
         <div class="row">
           <button type="button" class="btn btn-sub" id="cancelMinus" style="flex:0 0 76px">－</button>
@@ -251,7 +262,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         <label>メモ</label>
         <textarea id="dayMemo" rows="3"></textarea>
         <div style="height:10px"></div>
-        <button class="btn btn-sub" id="memoSaveBtn" style="width:100%">トリップメーター・メモ・キャンセルを保存</button>
+        <button class="btn btn-sub" id="memoSaveBtn" style="width:100%">メモ・キャンセルを保存</button>
         <div class="msg" id="memoMsg"></div>
       </div>
       <div class="card card-fare">
@@ -1354,9 +1365,8 @@ $("odoStart").addEventListener("input", renderOdoDiff);
 $("odoEnd").addEventListener("input", renderOdoDiff);
 $("cancelMinus").addEventListener("click", () => { $("cancelCount").value = Math.max(0, (parseInt($("cancelCount").value) || 0) - 1); });
 $("cancelPlus").addEventListener("click", () => { $("cancelCount").value = (parseInt($("cancelCount").value) || 0) + 1; });
-$("memoSaveBtn").addEventListener("click", async () => {
+async function saveDayNote(msg){
   primeAudio();
-  const msg = $("memoMsg");
   dayCancels = Math.max(0, parseInt($("cancelCount").value) || 0);
   $("cancelCount").value = dayCancels;
   const odoS = parseFloat($("odoStart").value), odoE = parseFloat($("odoEnd").value);
@@ -1367,7 +1377,9 @@ $("memoSaveBtn").addEventListener("click", async () => {
   sndSave();
   $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
   showOkMsg(msg, "保存しました");
-});
+}
+$("memoSaveBtn").addEventListener("click", () => saveDayNote($("memoMsg")));
+$("odoSaveBtn").addEventListener("click", () => saveDayNote($("odoMsg")));
 $("fareTableGeneral").innerHTML = fareTableHTML(bandFareGeneral, 41);
 $("fareTableIsland").innerHTML = fareTableHTML(bandFareIsland, 50);
 /* ---------- 立ち寄りタイマー（時間の確認用・料金計算には連動しない） ---------- */
