@@ -237,6 +237,11 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
       </div>
       <div class="card card-memo">
         <h2>その日のメモ</h2>
+        <label>トリップメーター（スタート）</label>
+        <input id="odoStart" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12345.6">
+        <label>トリップメーター（最後）</label>
+        <input id="odoEnd" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例: 12456.7">
+        <div id="odoDiff" style="color:var(--sub);font-size:14px;margin:4px 0 8px"></div>
         <label>キャンセル件数</label>
         <div class="row">
           <button type="button" class="btn btn-sub" id="cancelMinus" style="flex:0 0 76px">－</button>
@@ -246,7 +251,7 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         <label>メモ</label>
         <textarea id="dayMemo" rows="3"></textarea>
         <div style="height:10px"></div>
-        <button class="btn btn-sub" id="memoSaveBtn" style="width:100%">メモ・キャンセルを保存</button>
+        <button class="btn btn-sub" id="memoSaveBtn" style="width:100%">トリップメーター・メモ・キャンセルを保存</button>
         <div class="msg" id="memoMsg"></div>
       </div>
       <div class="card card-fare">
@@ -738,6 +743,13 @@ async function loadDay(){
   renderTrips(); renderExpenses();
   $("dayMemo").value = nt.data ? nt.data.memo : "";
   $("cancelCount").value = dayCancels;
+  $("odoStart").value = (nt.data && nt.data.odo_start != null) ? nt.data.odo_start : "";
+  $("odoEnd").value = (nt.data && nt.data.odo_end != null) ? nt.data.odo_end : "";
+  renderOdoDiff();
+}
+function renderOdoDiff(){
+  const a = parseFloat($("odoStart").value), b = parseFloat($("odoEnd").value);
+  $("odoDiff").textContent = (!isNaN(a) && !isNaN(b)) ? "走行距離（メーター差）: " + (b - a).toFixed(1) + "km" : "";
 }
 function tripCardHTML(x){
   const badges = (x.fare_type==="island" ? '<span class="badge island">島割</span>' : "")
@@ -860,7 +872,7 @@ async function loadMonth(){
   const byDate = {};
   for (const x of trips){ (byDate[x.date] = byDate[x.date] || {trips:[], expenses:[], memo:""}).trips.push(x); }
   for (const e of expenses){ (byDate[e.date] = byDate[e.date] || {trips:[], expenses:[], memo:""}).expenses.push(e); }
-  for (const n of notes){ const g = (byDate[n.date] = byDate[n.date] || {trips:[], expenses:[], memo:"", cancels:0}); g.memo = n.memo; g.cancels = n.cancels || 0; }
+  for (const n of notes){ const g = (byDate[n.date] = byDate[n.date] || {trips:[], expenses:[], memo:"", cancels:0}); g.memo = n.memo; g.cancels = n.cancels || 0; g.odo_start = n.odo_start; g.odo_end = n.odo_end; }
   const dates = Object.keys(byDate).sort();
   monthData = {y, m, trips, expenses, byDate, dates, totals: totals(trips, expenses), cancelsTotal: notes.reduce((s, n) => s + (n.cancels || 0), 0)};
   const t = monthData.totals;
@@ -1108,7 +1120,7 @@ async function fetchWeather(dates){
   }
   for (const d of dates) if (!(d in wxCache)) wxCache[d] = "";
 }
-function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx){
+function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx, odoStart, odoEnd){
   const t = totals(trips, expenses);
   const d = new Date(dstr+"T00:00:00");
   const dateLine = d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）";
@@ -1117,14 +1129,15 @@ function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx){
   + '<td class="rh-right"><table class="rcancel"><tr><th>キャンセル数</th></tr><tr><td>'+(cancels||0)+'件</td></tr></table></td></tr></table>'
   + tripTableHTML(trips)
   + '<table class="rtotal"><tr><th>売上金</th><td class="r">'+yen(t.sales)+'</td><th>現金</th><td class="r">'+yen(t.cash)+'</td><th>カード</th><td class="r">'+yen(t.card)+'</td><th>QR決済</th><td class="r">'+yen(t.qr)+'</td><th>経費</th><td class="r">'+yen(t.exp)+'</td><th>差引</th><td class="r">'+yen(t.balance)+'</td></tr></table>'
-  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+'</p>'
+  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+((odoStart != null && odoEnd != null) ? ' ／ トリップメーター '+odoStart+' → '+odoEnd+'（差 '+(odoEnd - odoStart).toFixed(1)+'km）' : '')+'</p>'
   + (expenses.length ? '<h2>経費</h2><table><tr><th>内容</th><th class="num">金額</th></tr>' + expenses.map(e => '<tr><td>'+esc(e.label)+'</td><td class="num">'+yen(e.amount)+'</td></tr>').join("") + '</table>' : "")
   + (memo ? '<h2>メモ</h2><p>'+esc(memo)+'</p>' : "") + '</div>';
 }
 function doPrint(html){ $("printArea").innerHTML = html; window.print(); }
 async function printDay(){
   await fetchWeather([currentDate]);
-  doPrint(dayReportHTML(currentDate, dayTrips, dayExpenses, $("dayMemo").value, dayCancels, false, wxCache[currentDate]));
+  const _os = parseFloat($("odoStart").value), _oe = parseFloat($("odoEnd").value);
+  doPrint(dayReportHTML(currentDate, dayTrips, dayExpenses, $("dayMemo").value, dayCancels, false, wxCache[currentDate], isNaN(_os) ? null : _os, isNaN(_oe) ? null : _oe));
 }
 function monthHeadHTML(){
   const t = monthData.totals;
@@ -1143,7 +1156,7 @@ async function printMonthFull(){
   let h = '<h1>運転代行 月次日報（全日分）　'+monthData.y+'年'+monthData.m+'月</h1>' + monthHeadHTML().split("</h1>")[1];
   for (const d of monthData.dates){
     const g = monthData.byDate[d];
-    h += dayReportHTML(d, g.trips, g.expenses, g.memo, g.cancels || 0, true, wxCache[d]);
+    h += dayReportHTML(d, g.trips, g.expenses, g.memo, g.cancels || 0, true, wxCache[d], g.odo_start, g.odo_end);
   }
   doPrint(h);
 }
@@ -1337,6 +1350,8 @@ $("expAddBtn").addEventListener("click", async () => {
   sndSave();
   $("expLabel").value = ""; $("expAmount").value = ""; showOkMsg(msg, "追加しました"); loadDay();
 });
+$("odoStart").addEventListener("input", renderOdoDiff);
+$("odoEnd").addEventListener("input", renderOdoDiff);
 $("cancelMinus").addEventListener("click", () => { $("cancelCount").value = Math.max(0, (parseInt($("cancelCount").value) || 0) - 1); });
 $("cancelPlus").addEventListener("click", () => { $("cancelCount").value = (parseInt($("cancelCount").value) || 0) + 1; });
 $("memoSaveBtn").addEventListener("click", async () => {
@@ -1344,7 +1359,10 @@ $("memoSaveBtn").addEventListener("click", async () => {
   const msg = $("memoMsg");
   dayCancels = Math.max(0, parseInt($("cancelCount").value) || 0);
   $("cancelCount").value = dayCancels;
-  const {error} = await sb.from("day_notes").upsert({date: currentDate, memo: $("dayMemo").value, cancels: dayCancels}, {onConflict: "date"});
+  const odoS = parseFloat($("odoStart").value), odoE = parseFloat($("odoEnd").value);
+  const base = {date: currentDate, memo: $("dayMemo").value, cancels: dayCancels};
+  let {error} = await sb.from("day_notes").upsert(Object.assign({}, base, {odo_start: isNaN(odoS) ? null : odoS, odo_end: isNaN(odoE) ? null : odoE}), {onConflict: "date"});
+  if (error){ const r2 = await sb.from("day_notes").upsert(base, {onConflict: "date"}); error = r2.error; }
   if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; sndError(); return; }
   sndSave();
   $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
