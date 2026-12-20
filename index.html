@@ -19,7 +19,7 @@
 html[data-theme="dark"]{--navy:#93a9c4;--navy2:#3a506b;--bg:#1d1f22;--card:#25272b;--line:#3a3d42;--txt:#ddd9cf;--sub:#a09c92;--green:#84ad92;--red:#d1918a;--amber:#d3af72;--head:#23282e;--chip:#2e3134;--chiptxt:#c9c4b8;--input:#2a2c30;--dangerbg:#3b2a28;--islbg:#28382c;--halfbg:#3b3424}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--txt);font-size:20px;line-height:1.65}
-header{background:var(--head);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+header{background:var(--head);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
 header .ttl{font-weight:700;font-size:22px}
 header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px}
 main{max-width:1180px;margin:0 auto;padding:16px 16px 44px}
