@@ -701,6 +701,7 @@ function summaryHTML(t, cancels){
   + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
   + '<div class="k">釣銭</div><div class="v">'+yen(15500)+'</div>'
   + '<div class="k">現金合計（釣銭込み）</div><div class="v sum-big">'+yen(t.cash + 15500)+'</div>'
+  + '<div class="k">現金合計−カード・QR</div><div class="v sum-big">'+yen(t.cash + 15500 - t.card - t.qr)+'</div>'
   + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
   + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
   + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
@@ -1117,7 +1118,7 @@ function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx){
   + '<td class="rh-right"><table class="rcancel"><tr><th>キャンセル数</th></tr><tr><td>'+(cancels||0)+'件</td></tr></table></td></tr></table>'
   + tripTableHTML(trips)
   + '<table class="rtotal"><tr><th>売上金</th><td class="r">'+yen(t.sales)+'</td><th>現金</th><td class="r">'+yen(t.cash)+'</td><th>カード</th><td class="r">'+yen(t.card)+'</td><th>QR決済</th><td class="r">'+yen(t.qr)+'</td><th>経費</th><td class="r">'+yen(t.exp)+'</td><th>差引</th><td class="r">'+yen(t.balance)+'</td></tr></table>'
-  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+'</p>'
+  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+' ／ 現金合計−カード・QR '+yen(t.cash + 15500 - t.card - t.qr)+'</p>'
   + (expenses.length ? '<h2>経費</h2><table><tr><th>内容</th><th class="num">金額</th></tr>' + expenses.map(e => '<tr><td>'+esc(e.label)+'</td><td class="num">'+yen(e.amount)+'</td></tr>').join("") + '</table>' : "")
   + (memo ? '<h2>メモ</h2><p>'+esc(memo)+'</p>' : "") + '</div>';
 }
