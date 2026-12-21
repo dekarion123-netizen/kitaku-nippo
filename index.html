@@ -696,11 +696,11 @@ function gpsFill(root, btn){
 let currentDate = todayStr();
 let dayTrips = [], dayExpenses = [], dayCancels = 0;
 function totals(trips, expenses){
-  const t = {sales:0, count:trips.length, dist:0, cash:0, card:0, qr:0, islCount:0, islSum:0, halfCount:0, halfSum:0, exp:0};
+  const t = {sales:0, count:trips.length, dist:0, cash:0, card:0, qr:0, islCount:0, islSum:0, genCount:0, genSum:0, halfCount:0, halfSum:0, exp:0};
   for (const x of trips){
     t.sales += x.fare; t.dist += Number(x.distance_km)||0;
     if (x.payment==="cash") t.cash += x.fare; else if (x.payment==="card") t.card += x.fare; else if (x.payment==="qr") t.qr += x.fare;
-    if (x.fare_type==="island"){ t.islCount++; t.islSum += x.fare; }
+    if (x.fare_type==="island"){ t.islCount++; t.islSum += x.fare; } else { t.genCount++; t.genSum += x.fare; }
     if (x.half_price){ t.halfCount++; t.halfSum += x.fare; }
   }
   for (const e of expenses) t.exp += e.amount;
@@ -720,6 +720,7 @@ function summaryHTML(t, cancels){
   + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
   + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
   + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+  + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
   + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
   + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
   + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
@@ -897,6 +898,7 @@ async function loadMonth(){
     + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
     + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
     + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+  + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
     + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
     + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
     + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
@@ -951,6 +953,7 @@ async function loadYear(){
     + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
     + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
     + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+  + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
     + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
     + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
     + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
@@ -968,7 +971,7 @@ function yearHeadHTML(){
   const t = yearData.totals;
   return '<h1>運転代行 年間日報　'+yearData.y+'年</h1>'
   + '<p class="sumline">売上合計 '+yen(t.sales)+' ／ 件数 '+t.count+'件 ／ 稼働 '+yearData.days+'日 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ キャンセル '+yearData.cancelsTotal+'件</p>'
-  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+'</p>'
+  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+' ／ 一般料金 '+t.genCount+'件 '+yen(t.genSum)+'</p>'
   + '<p class="sumline">経費 '+yen(t.exp)+' ／ 差引 '+yen(t.balance)+'</p>'
   + '<h2>月別</h2><table><tr><th>月</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
   + yearData.months.map(mo => '<tr><td>'+mo.m+'月</td><td class="num">'+mo.totals.count+'件</td><td class="num">'+mo.cancels+'件</td><td class="num">'+yen(mo.totals.sales)+'</td><td class="num">'+yen(mo.totals.exp)+'</td><td class="num">'+yen(mo.totals.balance)+'</td></tr>').join("")
@@ -1140,7 +1143,7 @@ function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx, od
   + '<td class="rh-right"><table class="rcancel"><tr><th>キャンセル数</th></tr><tr><td>'+(cancels||0)+'件</td></tr></table></td></tr></table>'
   + tripTableHTML(trips)
   + '<table class="rtotal"><tr><th>売上金</th><td class="r">'+yen(t.sales)+'</td><th>現金</th><td class="r">'+yen(t.cash)+'</td><th>カード</th><td class="r">'+yen(t.card)+'</td><th>QR決済</th><td class="r">'+yen(t.qr)+'</td><th>経費</th><td class="r">'+yen(t.exp)+'</td><th>差引</th><td class="r">'+yen(t.balance)+'</td></tr></table>'
-  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+((odoStart != null && odoEnd != null) ? ' ／ トリップメーター '+odoStart+' → '+odoEnd+'（差 '+(odoEnd - odoStart).toFixed(1)+'km）' : '')+'</p>'
+  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+' ／ 一般料金 '+t.genCount+'件 '+yen(t.genSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+' ／ 釣銭 '+yen(15500)+' ／ 現金合計（釣銭込み）'+yen(t.cash + 15500)+((odoStart != null && odoEnd != null) ? ' ／ トリップメーター '+odoStart+' → '+odoEnd+'（差 '+(odoEnd - odoStart).toFixed(1)+'km）' : '')+'</p>'
   + (expenses.length ? '<h2>経費</h2><table><tr><th>内容</th><th class="num">金額</th></tr>' + expenses.map(e => '<tr><td>'+esc(e.label)+'</td><td class="num">'+yen(e.amount)+'</td></tr>').join("") + '</table>' : "")
   + (memo ? '<h2>メモ</h2><p>'+esc(memo)+'</p>' : "") + '</div>';
 }
@@ -1154,7 +1157,7 @@ function monthHeadHTML(){
   const t = monthData.totals;
   return '<h1>運転代行 月次日報　'+monthData.y+'年'+monthData.m+'月</h1>'
   + '<p class="sumline">売上合計 '+yen(t.sales)+' ／ 件数 '+t.count+'件 ／ 稼働 '+monthData.dates.length+'日 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ キャンセル '+monthData.cancelsTotal+'件</p>'
-  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+'</p>'
+  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+' ／ 一般料金 '+t.genCount+'件 '+yen(t.genSum)+'</p>'
   + '<p class="sumline">経費 '+yen(t.exp)+' ／ 差引 '+yen(t.balance)+'</p>'
   + '<h2>日別</h2><table><tr><th>日付</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
   + monthData.dates.map(d => { const dt = totals(monthData.byDate[d].trips, monthData.byDate[d].expenses);
