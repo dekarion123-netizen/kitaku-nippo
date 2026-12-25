@@ -522,7 +522,7 @@ function wireForm(root){
       if (el.dataset.f === "fare") root.dataset.fareOverride = "1";
       if (el.dataset.f === "car_number"){ const fv = fmtCarNumber(el.value, false); if (fv !== el.value) el.value = fv; }
       if (el.dataset.f === "distance_km"){
-        let dv = el.value.replace(/[^0-9.]/g, "");
+        let dv = el.value.replace(/[,，、]/g, ".").replace(/[^0-9.]/g, "");
         const di = dv.indexOf(".");
         if (di >= 0) dv = dv.slice(0, di + 1) + dv.slice(di + 1).replace(/\./g, "");
         if (dv !== el.value) el.value = dv;
