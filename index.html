@@ -1411,6 +1411,12 @@ $("swToggle").addEventListener("click", () => {
 $("swReset").addEventListener("click", () => { swState = {startTs: 0, elapsed: 0, running: false}; swSave(); swRender(); });
 setInterval(swRender, 500);
 swRender();
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target && e.target.tagName === "INPUT" && !e.isComposing){
+    e.preventDefault();
+    e.target.blur();
+  }
+});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 (async () => {
   const {data} = await sb.auth.getSession();
