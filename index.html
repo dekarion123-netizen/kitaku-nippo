@@ -135,13 +135,14 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
 @media (min-width:1000px){
   #dayView{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 18px;align-items:start}
   #dayView>*{min-width:0}
-  #dayView .navrow{grid-column:1/-1}
-  #dayView .card-summary{grid-column:1;grid-row:2}
-  #dayView .card-form{grid-column:1;grid-row:3}
-  #dayView .card-trips{grid-column:2;grid-row:2/span 2}
-  #dayView .card-exp{grid-column:1;grid-row:4}
-  #dayView .card-memo{grid-column:2;grid-row:4}
-  #dayView .card-fare{grid-column:1/-1;grid-row:5}
+  #dayView .navrow{grid-column:1/-1;grid-row:1}
+  #dayView .card-odo{grid-column:1;grid-row:2}
+  #dayView .card-summary{grid-column:1;grid-row:3}
+  #dayView .card-form{grid-column:1;grid-row:4}
+  #dayView .card-trips{grid-column:2;grid-row:2/span 3}
+  #dayView .card-exp{grid-column:1;grid-row:5}
+  #dayView .card-memo{grid-column:2;grid-row:5}
+  #dayView .card-fare{grid-column:1/-1;grid-row:6}
   #monthView{display:grid;grid-template-columns:minmax(380px,5fr) 7fr;gap:0 18px;align-items:start}
   #monthView .navrow{grid-column:1/-1}
   #monthView .card-msummary{grid-column:1;grid-row:2}
@@ -183,6 +184,11 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
   <main>
     <!-- 日次ビュー -->
     <div id="dayView">
+      <div class="navrow">
+        <button id="prevDay">◀</button>
+        <input type="date" id="dateInput">
+        <button id="nextDay">▶</button>
+      </div>
       <div class="card card-odo">
         <h2>トリップメーター</h2>
         <div class="row">
@@ -198,11 +204,6 @@ html[data-theme="dark"] .seg button.on{background:var(--navy2)}
         <div id="odoDiff" style="font-size:18px;font-weight:bold;margin:6px 0 10px"></div>
         <button class="btn btn-sub" id="odoSaveBtn" style="width:100%">トリップメーターを保存</button>
         <div class="msg" id="odoMsg"></div>
-      </div>
-      <div class="navrow">
-        <button id="prevDay">◀</button>
-        <input type="date" id="dateInput">
-        <button id="nextDay">▶</button>
       </div>
       <div class="card card-summary">
         <h2>今日のまとめ</h2>
