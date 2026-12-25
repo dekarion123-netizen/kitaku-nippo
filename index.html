@@ -49,6 +49,7 @@ textarea{resize:vertical}
 .sum-grid .v{text-align:right;font-weight:600}
 .sum-big{font-size:30px;font-weight:800;color:var(--navy)}
 .sum-huge{font-size:38px;font-weight:800;color:var(--navy)}
+.sum-grid .sum-red{color:#d32f2f}
 .trip{border:1px solid var(--line);border-radius:10px;padding:26px 28px;margin-bottom:16px;background:var(--card)}
 .trip .t1{font-weight:700;font-size:26px}
 .trip .t2{color:var(--sub);font-size:21px;margin-top:4px}
@@ -723,8 +724,8 @@ function summaryHTML(t, cancels){
   + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
   + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
   + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
-  + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
-  + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+  + '<div class="k sum-red">半額</div><div class="v sum-red">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+  + '<div class="k sum-red">経費</div><div class="v sum-red">'+yen(t.exp)+'</div>'
   + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
 }
 /* 営業日は20時始まり: 並び順は「20:00を起点に深夜を後ろへ回す」営業時間順にする */
@@ -901,8 +902,8 @@ async function loadMonth(){
     + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
     + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
   + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
-    + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
-    + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+    + '<div class="k sum-red">半額</div><div class="v sum-red">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+    + '<div class="k sum-red">経費</div><div class="v sum-red">'+yen(t.exp)+'</div>'
     + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
   $("monthDays").innerHTML = dates.length ? '<table><tr><th>日付</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
     + dates.map(d => { const dt = totals(byDate[d].trips, byDate[d].expenses);
@@ -956,8 +957,8 @@ async function loadYear(){
     + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
     + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
   + '<div class="k">一般料金</div><div class="v">'+t.genCount+'件／'+yen(t.genSum)+'</div>'
-    + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
-    + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+    + '<div class="k sum-red">半額</div><div class="v sum-red">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+    + '<div class="k sum-red">経費</div><div class="v sum-red">'+yen(t.exp)+'</div>'
     + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
   $("yearMonths").innerHTML = '<table><tr><th>月</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
     + months.map(mo => '<tr><td><a href="#" data-mjump="'+y+'-'+String(mo.m).padStart(2,"0")+'">'+mo.m+'月</a></td><td class="num">'+mo.totals.count+'件</td><td class="num">'+mo.cancels+'件</td><td class="num">'+yen(mo.totals.sales)+'</td><td class="num">'+yen(mo.totals.exp)+'</td><td class="num">'+yen(mo.totals.balance)+'</td></tr>').join("")
