@@ -48,6 +48,7 @@ textarea{resize:vertical}
 .sum-grid .k{color:var(--sub)}
 .sum-grid .v{text-align:right;font-weight:600}
 .sum-big{font-size:30px;font-weight:800;color:var(--navy)}
+.sum-huge{font-size:38px;font-weight:800;color:var(--navy)}
 .trip{border:1px solid var(--line);border-radius:10px;padding:26px 28px;margin-bottom:16px;background:var(--card)}
 .trip .t1{font-weight:700;font-size:26px}
 .trip .t2{color:var(--sub);font-size:21px;margin-top:4px}
@@ -710,14 +711,14 @@ function totals(trips, expenses){
 }
 function summaryHTML(t, cancels){
   return '<div class="sum-grid">'
-  + '<div class="k">売上合計</div><div class="v sum-big">'+yen(t.sales)+'</div>'
+  + '<div class="k">売上合計</div><div class="v sum-huge">'+yen(t.sales)+'</div>'
   + '<div class="k">総売上（半額分込み）</div><div class="v">'+yen(t.sales + t.halfSum)+'</div>'
   + '<div class="k">件数</div><div class="v">'+t.count+'件</div>'
   + '<div class="k">キャンセル</div><div class="v">'+(cancels||0)+'件</div>'
   + '<div class="k">走行距離</div><div class="v">'+t.dist.toFixed(1)+'km</div>'
   + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
   + '<div class="k">釣銭</div><div class="v">'+yen(15500)+'</div>'
-  + '<div class="k">現金合計（釣銭込み）</div><div class="v sum-big">'+yen(t.cash + 15500)+'</div>'
+  + '<div class="k">現金合計（釣銭込み）</div><div class="v sum-huge">'+yen(t.cash + 15500)+'</div>'
   + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
   + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
   + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
